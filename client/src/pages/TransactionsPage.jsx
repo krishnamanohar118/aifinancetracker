@@ -79,9 +79,9 @@ function TransactionForm({ item, onClose, onSaved }) {
         amount: Number(form.amount),
       };
 if (item) {
-  await api.put(`/api/transactions/${item._id}`, payload);
+  await api.put(`/transactions/${item._id}`, payload);
 } else {
-  await api.post("/api/transactions", payload);
+  await api.post("/transactions", payload);
 }
 
       onSaved();
@@ -242,7 +242,7 @@ export default function TransactionsPage() {
     try {
       setError("");
 
-      const response = await api.get("/api/transactions", {
+      const response = await api.get("/transactions", {
         params: filters,
       });
 
@@ -277,7 +277,7 @@ export default function TransactionsPage() {
 
     try {
       setError("");
-      await api.delete(`/api/transactions/${id}`);
+      await api.delete(`/transactions/${id}`);
       await load();
     } catch (err) {
       console.error("Failed to delete transaction:", err);

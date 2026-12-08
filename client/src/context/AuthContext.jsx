@@ -55,7 +55,7 @@ export function AuthProvider({ children }) {
     }
 
     api
-      .get("/api/auth/me")
+      .get("/auth/me")
       .then((r) => setUser(r.data.user))
       .catch((error) => {
         if (error?.response?.status === 401 || error?.status === 401) {
@@ -72,20 +72,20 @@ export function AuthProvider({ children }) {
       loading,
 
       async login(values) {
-        const r = await api.post("/api/auth/login", values);
+        const r = await api.post("/auth/login", values);
         saveSession(r.data.token, r.data.user);
         setUserState(r.data.user);
       },
 
       async register(values) {
-        const r = await api.post("/api/auth/register", values);
+        const r = await api.post("/auth/register", values);
         saveSession(r.data.token, r.data.user);
         setUserState(r.data.user);
       },
 
       async logout() {
         try {
-          await api.post("/api/auth/logout");
+          await api.post("/auth/logout");
         } finally {
           clearSession();
           setUserState(null);

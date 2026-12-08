@@ -166,19 +166,19 @@ export default function AnalyticsPage() {
     setErr("");
 
    Promise.all([
-  api.get("/api/analytics/summary", {
+  api.get("/analytics/summary", {
     params: { period },
   }),
 
-  api.get("/api/analytics/categories", {
+  api.get("/analytics/categories", {
     params: { period },
   }),
 
-  api.get("/api/analytics/monthly", {
+  api.get("/analytics/monthly", {
     params: { months: 6 },
   }),
 
-  api.get("/api/analytics/trends", {
+  api.get("/analytics/trends", {
     params: { period },
   }),
 ])

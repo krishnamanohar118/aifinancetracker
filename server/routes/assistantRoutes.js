@@ -1,13 +1,60 @@
+
 import express from "express";
 import { GoogleGenAI } from "@google/genai";
 
 const router = express.Router();
 
+const sleep = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+
+async function generateWithRetry(ai, params, maxRetries = 3) {
+  console.log("Gemini model:", params.model);
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`Gemini request attempt ${attempt + 1}`);
+
+      return await ai.models.generateContent(params);
+    } catch (error) {
+      const status = Number(error?.status ?? error?.code);
+
+      console.error("Gemini request failed:", {
+        status,
+        message: error?.message,
+      });
+
+      const retryable = [429, 500, 502, 503, 504].includes(status);
+
+      if (!retryable || attempt === maxRetries) {
+        throw error;
+      }
+
+      const delay =
+        Math.min(1000 * 2 ** attempt, 8000) +
+        Math.random() * 500;
+
+      console.warn(
+        `Retrying Gemini in ${Math.round(delay)} ms`
+      );
+
+      await sleep(delay);
+    }
+  }
+}
+
 router.post("/", async (req, res) => {
   try {
-    const { question, goals = [], chatHistory = [] } = req.body;
+    const {
+      question,
+      goals = [],
+      chatHistory = [],
+    } = req.body;
 
-    if (!question || !question.trim()) {
+    if (
+      typeof question !== "string" ||
+      !question.trim()
+    ) {
       return res.status(400).json({
         message: "Question is required",
       });
@@ -21,13 +68,10 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const ai = new GoogleGenAI({
-      apiKey,
-    });
+    const ai = new GoogleGenAI({ apiKey });
 
-    // Convert savings goals into readable text
     const goalsText =
-      goals.length > 0
+      Array.isArray(goals) && goals.length > 0
         ? goals
             .map(
               (goal) =>
@@ -36,9 +80,8 @@ router.post("/", async (req, res) => {
             .join("\n")
         : "No savings goals available.";
 
-    // Convert previous messages into chat context
     const historyText =
-      chatHistory.length > 0
+      Array.isArray(chatHistory) && chatHistory.length > 0
         ? chatHistory
             .map(
               (msg) =>
@@ -50,7 +93,7 @@ router.post("/", async (req, res) => {
     const prompt = `
 You are a personal finance chatbot.
 
-Your job is to have a natural, helpful, and relevant conversation with the user about:
+Help users with:
 - Savings
 - Savings goals
 - Budgeting
@@ -63,55 +106,44 @@ Your job is to have a natural, helpful, and relevant conversation with the user 
 IMPORTANT RULES:
 
 1. Answer only the user's actual question.
-2. Do not provide unrelated information.
-3. Keep your answer simple, clear, concise, and conversational.
-4. If the user asks about their savings goals, use the provided goal data.
-5. Never invent or assume the user's income, expenses, savings, targets, dates, or other financial information.
-6. If required information is missing, clearly state what information is needed and ask the user for it.
-7. Do not repeat the entire savings-goal list unless it is directly relevant to the user's question.
-8. Use the previous conversation to understand follow-up questions and maintain context.
-9. If the user asks a simple question, give a simple and direct answer.
-10. If the user asks for a calculation, show the calculation clearly and provide the final result.
-11. If the user asks something unrelated to personal finance, respond:
+2. Keep answers simple, clear, concise, and conversational.
+3. Use the provided savings-goal data when relevant.
+4. Never invent the user's income, expenses, savings, targets, or dates.
+5. Ask for missing information when necessary.
+6. Do not repeat the entire savings-goal list unless relevant.
+7. Use previous conversation for follow-up questions.
+8. Answer simple questions directly.
+9. Show calculations clearly when requested.
+10. If the question is unrelated to personal finance, respond:
 I can help with personal finance, savings, budgeting, and your savings goals. What would you like to know?
-12. Do not make assumptions about the user's financial situation.
-13. Do not claim that an action was performed unless it was actually performed.
-14. Give practical financial guidance, but do not overwhelm the user with unnecessary explanations.
-15. Do not provide information that was not requested unless it is necessary to answer the question.
-16. If the user asks about a specific savings goal, focus only on that goal.
+11. Do not claim actions were performed unless they were.
+12. Give practical guidance without unnecessary explanations.
+13. Focus on the specific savings goal when one is mentioned.
 
-RESPONSE FORMAT RULES:
+RESPONSE FORMAT:
 
-17. Use plain text only.
-18. Do not use Markdown formatting.
-19. Do not use ** for bold text.
-20. Do not use * for italic text or bullet points.
-21. Do not use # for headings.
-22. Do not use backticks.
-23. Do not use Markdown tables.
-24. You may use simple numbered lists such as 1., 2., and 3.
-25. Use normal paragraphs and line breaks.
-26. Do not add unnecessary symbols, emojis, or decorative formatting.
-27. Do not repeat the user's question unnecessarily.
-28. Make the response easy to read in a chat interface.
+- Plain text only.
+- No Markdown formatting, headings, tables, or decorative symbols.
+- Simple numbered lists are allowed.
+- Use normal paragraphs and line breaks.
+- Keep responses easy to read in a chat interface.
 
 USER'S SAVINGS GOALS:
-${goalsText || "No savings goals available."}
+${goalsText}
 
 PREVIOUS CONVERSATION:
-${historyText || "No previous conversation."}
+${historyText}
 
 CURRENT USER QUESTION:
-${question}
+${question.trim()}
 
-Now answer the user's current question naturally, directly, and concisely.
+Answer the current question naturally, directly, and concisely.
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.6-flash",
+    const response = await generateWithRetry(ai, {
+      model: "gemini-3.8-flash",
       contents: prompt,
       config: {
-        temperature: 0.2,
         maxOutputTokens: 4000,
       },
     });
@@ -119,16 +151,27 @@ Now answer the user's current question naturally, directly, and concisely.
     const answer =
       response.text?.trim() ||
       "Sorry, I could not generate a response.";
-    return res.json({
-      answer,
-    });
+
+    return res.json({ answer });
   } catch (error) {
     console.error("Gemini assistant error:", error);
 
-    return res.status(500).json({
-      message:
-        error?.message || "Unable to connect to the finance assistant.",
-    });
+    const status = Number(error?.status ?? error?.code);
+
+    const httpStatus = [
+      429, 500, 502, 503, 504,
+    ].includes(status)
+      ? status
+      : 500;
+
+    const message =
+      httpStatus === 503
+        ? "Gemini is temporarily unavailable. Please try again."
+        : httpStatus === 429
+          ? "Gemini request limit reached. Please try again later."
+          : "Unable to connect to the finance assistant.";
+
+    return res.status(httpStatus).json({ message });
   }
 });
 

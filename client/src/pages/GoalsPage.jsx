@@ -31,7 +31,7 @@ export default function GoalsPage() {
     try {
       setLoading(true);
       setError("");
-      const response = await api.get("/api/goals");
+      const response = await api.get("/goals");
       setItems(response.data?.items || []);
     } catch (err) {
       console.error("Goals load error:", err);
@@ -55,7 +55,7 @@ export default function GoalsPage() {
     try {
       setError("");
       const data = Object.fromEntries(new FormData(e.target));
-      await api.post("/api/goals", data);
+      await api.post("/goals", data);
       setShow(false);
       await load();
     } catch (err) {
@@ -75,7 +75,7 @@ export default function GoalsPage() {
     try {
       setDepositBusy(true);
       setError("");
-      await api.patch(`/api/goals/${depositGoal._id}`, {
+      await api.patch(`/goals/${depositGoal._id}`, {
   currentAmount:
     Number(depositGoal.currentAmount || 0) +
     Number(depositAmount),
@@ -102,7 +102,7 @@ export default function GoalsPage() {
 
     try {
       setError("");
-      await api.delete(`/api/goals/${id}`);
+      await api.delete(`/goals/${id}`);
       await load();
     } catch (err) {
       console.error("Delete goal error:", err);

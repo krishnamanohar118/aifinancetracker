@@ -32,7 +32,7 @@ export default function ReportsPage() {
     setLoading(true);
     setError("");
     try {
-      const r = await api.get("/api/reports/yearly", {
+      const r = await api.get("/reports/yearly", {
   params: { year },
 });
       setReport(r.data.report);

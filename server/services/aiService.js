@@ -1,6 +1,38 @@
+
 import { GoogleGenAI } from "@google/genai";
 import ChatMessage from "../models/ChatMessage.js";
 import { financeSummary, monthlySeries } from "./financeService.js";
+
+const sleep = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+async function generateWithRetry(ai, params, maxRetries = 3) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await ai.models.generateContent(params);
+    } catch (error) {
+      const status = Number(error?.status ?? error?.code);
+
+      const retryable = [
+        429, 500, 502, 503, 504,
+      ].includes(status);
+
+      if (!retryable || attempt >= maxRetries) {
+        throw error;
+      }
+
+      const delay =
+        Math.min(1000 * 2 ** attempt, 8000) +
+        Math.random() * 500;
+
+      console.warn(
+        `Gemini error ${status}. Retry ${attempt + 1}/${maxRetries} in ${Math.round(delay)} ms`
+      );
+
+      await sleep(delay);
+    }
+  }
+}
 
 const context = async (id) => {
   const s = await financeSummary(id);
@@ -27,7 +59,6 @@ export async function reply(userId, message) {
   }
 
   try {
-    // Get recent conversation history
     const history = await ChatMessage.find({
       userId,
     })
@@ -35,46 +66,55 @@ export async function reply(userId, message) {
       .limit(10)
       .lean();
 
-    // Reverse so oldest message comes first
     history.reverse();
 
-    // Get current financial information
     const facts = await context(userId);
 
     const ai = new GoogleGenAI({
       apiKey,
     });
 
-    // Convert database history to Gemini conversation format
-    const conversation = history.map((item) => ({
-      role: item.role === "assistant" ? "model" : "user",
-      parts: [
-        {
-          text: item.message,
-        },
-      ],
-    }));
+    const conversation = history
+      .filter(
+        (item) =>
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.message === "string"
+      )
+      .map((item) => ({
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: item.message }],
+      }));
 
-    // Add current question
     conversation.push({
       role: "user",
       parts: [
         {
-          text: message,
+          text: `Current financial information:
+${facts}
+
+User's current question:
+${message}
+
+You are a personal finance assistant. Answer the user's actual question clearly and concisely. Use the financial information only when relevant. Never invent financial details. If information is missing, ask for it. If the question is unrelated to personal finance, say:
+I can help with personal finance, savings, budgeting, and your financial goals. What would you like to know?
+
+Use plain text only, without Markdown formatting.`,
         },
       ],
     });
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.6-flash",
+    const response = await generateWithRetry(ai, {
+      model: "gemini-3.8-flash",
       contents: conversation,
       config: {
-        temperature: 0.4,
         maxOutputTokens: 500,
       },
     });
 
-    return response.text || "I could not generate a response.";
+    return (
+      response.text?.trim() ||
+      "I could not generate a response."
+    );
   } catch (error) {
     console.error("Gemini assistant error:", error);
     throw error;

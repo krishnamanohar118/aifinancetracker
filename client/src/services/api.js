@@ -2,6 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
+<<<<<<< HEAD
   baseURL: (
     import.meta.env.VITE_API_URL ||
     "https://aifinancetracker.onrender.com/api"
@@ -11,6 +12,9 @@ const api = axios.create({
 
   timeout: 120000,
 
+=======
+  baseURL: "/api",
+>>>>>>> fed5ba5 (Backup before hackathon upgrade)
   headers: {
     "Content-Type": "application/json",
   },

@@ -31,7 +31,7 @@ export default function BudgetsPage() {
   const load = async () => {
     try {
       setError("");
-      const response = await api.get("/api/budgets");
+      const response = await api.get("/budgets");
       setItems(response.data.items || []);
     } catch (err) {
       setError(
@@ -54,7 +54,7 @@ export default function BudgetsPage() {
     try {
       setBusy(true);
       setError("");
-      await api.post("/api/budgets", data);
+      await api.post("/budgets", data);
       setShow(false);
       await load();
     } catch (err) {
@@ -75,7 +75,7 @@ export default function BudgetsPage() {
 
     try {
       setError("");
-      await api.delete(`/api/budgets/${id}`);
+      await api.delete(`/budgets/${id}`);
       await load();
     } catch (err) {
       setError(

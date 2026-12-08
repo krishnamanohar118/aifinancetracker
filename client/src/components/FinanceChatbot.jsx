@@ -72,7 +72,7 @@ export default function FinanceChatbot() {
     setLoading(true);
 
     try {
-      const response = await api.post("/api/assistant", {
+      const response = await api.post("/assistant", {
         question: questionText,
         goals: goalsRef.current,
       });
