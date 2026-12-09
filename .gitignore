@@ -2,6 +2,8 @@
 node_modules/
 client/node_modules/
 server/node_modules/
+ml-service/.venv/
+ml-service/**/__pycache__/
 
 # Environment variables and secrets
 .env

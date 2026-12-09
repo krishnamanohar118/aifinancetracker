@@ -46,10 +46,7 @@ export default function AuthPage({ mode }) {
         <Brand />
 
         <div className="auth-header-block">
-          <div className="eyebrow auth-eyebrow">
-            <LockKeyhole size={14} /> Private and secure
-          </div>
-          <h1>{isLogin ? "Welcome back" : "Create your account"}</h1>
+          <h1>{isLogin ? "Sign in" : "Create your account"}</h1>
           <p>
             {isLogin
               ? "Sign in to see your spending, savings, and personalized insights."
@@ -99,7 +96,6 @@ export default function AuthPage({ mode }) {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 required
                 minLength="8"
-                placeholder="••••••••"
                 autoComplete={isLogin ? "current-password" : "new-password"}
               />
             </div>
@@ -117,7 +113,6 @@ export default function AuthPage({ mode }) {
                     setForm({ ...form, confirmPassword: e.target.value })
                   }
                   required
-                  placeholder="••••••••"
                   autoComplete="new-password"
                 />
               </div>
@@ -146,7 +141,7 @@ export default function AuthPage({ mode }) {
         </p>
 
         <Link className="back-home" to="/">
-          ← Back to overview
+          Back to home
         </Link>
       </div>
 
@@ -162,8 +157,8 @@ export default function AuthPage({ mode }) {
         <div className="aside-highlights-list">
           {[
             "Track everyday expenses",
-            "Set and reach savings goals",
-            "Get insights powered by AI",
+            "Track savings goals",
+            "Review your spending",
           ].map((item) => (
             <div key={item} className="aside-highlight-item">
               <CheckCircle2 size={18} className="aside-check-icon" />

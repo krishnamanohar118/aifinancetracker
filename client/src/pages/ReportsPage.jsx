@@ -8,7 +8,6 @@ import {
   FileText,
   PieChart,
   ReceiptText,
-  ShieldCheck,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
@@ -18,8 +17,11 @@ import PageHeader from "../components/PageHeader";
 import Money from "../components/Money";
 import { EmptyState, Loading } from "../components/States";
 import { formatDate } from "../utils/finance";
+import { useAuth } from "../hooks/useAuth";
 
 export default function ReportsPage() {
+  const { user } = useAuth();
+  const currency = user?.currency || "INR";
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
   const [report, setReport] = useState(null);
@@ -32,10 +34,8 @@ export default function ReportsPage() {
     setLoading(true);
     setError("");
     try {
-      const r = await api.get("/reports/yearly", {
-  params: { year },
-});
-      setReport(r.data.report);
+      const r = await api.get("/reports/yearly", { params: { year } });
+      setReport({ ...r.data.report, year: new Date(r.data.report.period.start).getUTCFullYear() });
     } catch (err) {
       setError(
         err?.response?.data?.message ||
@@ -71,7 +71,7 @@ export default function ReportsPage() {
     );
     const a = Object.assign(document.createElement("a"), {
       href: URL.createObjectURL(blob),
-      download: `fintech-annual-report-${year}.csv`,
+      download: `finsight-annual-report-${report.year}.csv`,
     });
     a.click();
     URL.revokeObjectURL(a.href);
@@ -83,7 +83,7 @@ export default function ReportsPage() {
     doc.setFontSize(18);
     doc.text("FinSight AI — Annual Financial Statement", 14, 18);
     doc.setFontSize(11);
-    doc.text(`Reporting Period: Fiscal Year ${year}`, 14, 26);
+    doc.text(`Calendar year: ${report.year}`, 14, 26);
     doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 32);
 
     let y = 46;
@@ -93,11 +93,11 @@ export default function ReportsPage() {
 
     doc.setFontSize(10);
     [
-      ["Total Inflow (Income)", report.summary.income],
-      ["Total Outflow (Expenses)", report.summary.expenses],
-      ["Net Capital Saved", report.summary.savings],
+      ["Total income", report.summary.income],
+      ["Total expenses", report.summary.expenses],
+      ["Net cash flow", report.summary.savings],
     ].forEach(([label, value]) => {
-      doc.text(`${label}: INR ${Number(value).toFixed(2)}`, 14, y);
+      doc.text(`${label}: ${currency} ${Number(value).toFixed(2)}`, 14, y);
       y += 7;
     });
 
@@ -112,11 +112,11 @@ export default function ReportsPage() {
         doc.addPage();
         y = 18;
       }
-      doc.text(`${x.category}: INR ${Number(x.amount).toFixed(2)}`, 16, y);
+      doc.text(`${x.category}: ${currency} ${Number(x.amount).toFixed(2)}`, 16, y);
       y += 7;
     });
 
-    doc.save(`fintech-annual-report-${year}.pdf`);
+    doc.save(`finsight-annual-report-${report.year}.pdf`);
   };
 
   const income = Number(report?.summary?.income) || 0;
@@ -127,8 +127,8 @@ export default function ReportsPage() {
   return (
     <>
       <PageHeader
-        title="Audited Financial Statements"
-        description="Comprehensive fiscal year accounting statements, ledger summaries, and data exports."
+        title="Reports"
+        description="Review yearly income, expenses, and spending by category."
       />
 
       {/* Year Selection Filter Bar */}
@@ -136,7 +136,7 @@ export default function ReportsPage() {
         <div className="year-selector-left">
           <div className="fiscal-year-tag">
             <Calendar size={16} />
-            <span>Fiscal Year:</span>
+            <span>Calendar year:</span>
           </div>
 
           <div className="quick-years-cluster">
@@ -160,7 +160,7 @@ export default function ReportsPage() {
               max="2100"
               onChange={(e) => setYear(e.target.value)}
               className="year-input-field"
-              title="Enter custom fiscal year"
+              title="Enter custom calendar year"
             />
           </div>
         </div>
@@ -172,32 +172,21 @@ export default function ReportsPage() {
           type="button"
         >
           <Sparkles size={16} />
-          <span>{loading ? "Compiling Statement…" : "Generate Statement"}</span>
+          <span>{loading ? "Generating…" : "Generate report"}</span>
         </button>
       </div>
 
       {error && <div className="form-error" style={{ marginBottom: "20px" }}>{error}</div>}
 
-      {loading && <Loading label={`Compiling fiscal telemetry for year ${year}…`} />}
+      {loading && <Loading label={`Generating the report for ${year}…`} />}
 
       {!loading && !report && (
         <div className="card report-empty-prompt">
           <div className="empty-report-icon-box">
             <FileText size={32} />
           </div>
-          <h3>Select Fiscal Year and Generate Statement</h3>
-          <p>
-            FinSight AI will consolidate all recorded transactions, calculate annual inflow,
-            spending distribution, and retained capital for fiscal year {year}.
-          </p>
-          <button
-            type="button"
-            className="button button-primary"
-            onClick={load}
-            style={{ marginTop: "12px" }}
-          >
-            Generate {year} Statement
-          </button>
+          <h3>No report generated</h3>
+          <p>Select a year and generate a report to export your results.</p>
         </div>
       )}
 
@@ -207,14 +196,8 @@ export default function ReportsPage() {
           <div className="report-header-banner">
             <div className="report-header-left">
               <div className="report-title-line">
-                <h2>Fiscal Statement: {year}</h2>
-                <span className="audited-badge">
-                  <ShieldCheck size={14} /> Audited Summary
-                </span>
+                <h2>Yearly report: {report.year}</h2>
               </div>
-              <p className="report-subtitle">
-                Consolidated balance sheet and category disbursements across all tracked accounts.
-              </p>
             </div>
 
             <div className="report-export-actions">
@@ -231,7 +214,7 @@ export default function ReportsPage() {
                 className="button button-secondary export-btn"
                 onClick={pdf}
                 type="button"
-                title="Download PDF Document"
+                title="Download PDF summary"
               >
                 <FileText size={16} />
                 <span>Export PDF</span>
@@ -243,7 +226,7 @@ export default function ReportsPage() {
           <div className="report-kpi-grid">
             <div className="card report-kpi-card">
               <div className="report-kpi-header">
-                <span className="report-kpi-label">Total Inflow</span>
+                <span className="report-kpi-label">Total income</span>
                 <div className="kpi-mini-icon income">
                   <ArrowDownLeft size={14} />
                 </div>
@@ -251,12 +234,12 @@ export default function ReportsPage() {
               <div className="report-kpi-val income">
                 +<Money value={income} />
               </div>
-              <span className="report-kpi-sub">Total annualized income</span>
+              <span className="report-kpi-sub">Recorded for the selected year</span>
             </div>
 
             <div className="card report-kpi-card">
               <div className="report-kpi-header">
-                <span className="report-kpi-label">Total Outflow</span>
+                <span className="report-kpi-label">Total expenses</span>
                 <div className="kpi-mini-icon expense">
                   <ArrowUpRight size={14} />
                 </div>
@@ -264,12 +247,12 @@ export default function ReportsPage() {
               <div className="report-kpi-val expense">
                 −<Money value={expenses} />
               </div>
-              <span className="report-kpi-sub">Total annualized expenses</span>
+              <span className="report-kpi-sub">Recorded for the selected year</span>
             </div>
 
             <div className="card report-kpi-card">
               <div className="report-kpi-header">
-                <span className="report-kpi-label">Retained Capital</span>
+                <span className="report-kpi-label">Net cash flow</span>
                 <div className="kpi-mini-icon brand">
                   <TrendingUp size={14} />
                 </div>
@@ -281,7 +264,7 @@ export default function ReportsPage() {
               >
                 <Money value={savings} />
               </div>
-              <span className="report-kpi-sub">Net retained savings balance</span>
+              <span className="report-kpi-sub">Income minus expenses</span>
             </div>
 
             <div className="card report-kpi-card">
@@ -296,10 +279,10 @@ export default function ReportsPage() {
                   annualSavingsRate >= 20 ? "income" : annualSavingsRate > 0 ? "brand" : "zero"
                 }`}
               >
-                {annualSavingsRate}%
+                {income > 0 ? `${annualSavingsRate}%` : "Unavailable"}
               </div>
               <span className="report-kpi-sub">
-                {annualSavingsRate >= 20 ? "Target benchmark achieved" : "Below 20% capital rate"}
+                {income > 0 ? "Share of income left after expenses" : "No income recorded"}
               </span>
             </div>
           </div>
@@ -308,7 +291,7 @@ export default function ReportsPage() {
           <div className="report-breakdown-section">
             <div className="section-title-strip">
               <PieChart size={18} />
-              <h3>Disbursement Breakdown by Category</h3>
+              <h3>Spending by category</h3>
             </div>
 
             {report.categories && report.categories.length > 0 ? (
@@ -344,7 +327,7 @@ export default function ReportsPage() {
                 })}
               </div>
             ) : (
-              <EmptyState message="No category spending recorded for this fiscal year." />
+              <EmptyState message="No category spending recorded for this calendar year." />
             )}
           </div>
 
@@ -353,7 +336,7 @@ export default function ReportsPage() {
             <div className="report-transactions-section">
               <div className="section-title-strip">
                 <ReceiptText size={18} />
-                <h3>Audited Transactions Ledger Preview ({report.transactions.length} entries)</h3>
+                <h3>Transactions ({report.transactions.length} entries)</h3>
               </div>
 
               <div className="table-container">
@@ -363,7 +346,7 @@ export default function ReportsPage() {
                       <th style={{ width: "110px" }}>Date</th>
                       <th>Description</th>
                       <th style={{ width: "130px" }}>Category</th>
-                      <th style={{ width: "100px" }}>Flow</th>
+                      <th style={{ width: "100px" }}>Type</th>
                       <th style={{ width: "130px", textAlign: "right" }}>Amount</th>
                     </tr>
                   </thead>
@@ -381,7 +364,7 @@ export default function ReportsPage() {
                           </td>
                           <td>
                             <span className={`flow-badge ${isIncome ? "income" : "expense"}`}>
-                              {isIncome ? "Inflow" : "Outflow"}
+                              {isIncome ? "Income" : "Expense"}
                             </span>
                           </td>
                           <td className="table-amount-cell">
@@ -399,7 +382,7 @@ export default function ReportsPage() {
 
               {report.transactions.length > 15 && (
                 <p className="ledger-preview-note">
-                  Showing first 15 of {report.transactions.length} records. Download CSV or PDF for full ledger.
+                  Showing first 15 of {report.transactions.length} records. Download CSV for the full transaction list.
                 </p>
               )}
             </div>

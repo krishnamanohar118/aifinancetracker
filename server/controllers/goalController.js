@@ -1,24 +1,9 @@
 import SavingsGoal from "../models/SavingsGoal.js";
 import asyncHandler from "../utils/asyncHandler.js";
-import { money } from "../services/financeService.js";
+import { goalProgress } from "../services/financeService.js";
 const view = (x) => {
   const goal = x.toObject();
-  const now = new Date();
-  const months = Math.max(
-    1,
-    (goal.targetDate.getFullYear() - now.getFullYear()) * 12 +
-      goal.targetDate.getMonth() -
-      now.getMonth() +
-      1,
-  );
-  return {
-    ...goal,
-    progress: money((goal.currentAmount / goal.targetAmount) * 100),
-    remaining: money(Math.max(0, goal.targetAmount - goal.currentAmount)),
-    requiredMonthlySaving: money(
-      Math.max(0, goal.targetAmount - goal.currentAmount) / months,
-    ),
-  };
+  return { ...goal, ...goalProgress(goal) };
 };
 export const list = asyncHandler(async (req, res) =>
   res.json({

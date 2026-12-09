@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "nodemon server.js",
+    "dev": "nodemon server.js --local-ml",
     "start": "node server.js"
   },
   "dependencies": {

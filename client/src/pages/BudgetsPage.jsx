@@ -87,7 +87,7 @@ export default function BudgetsPage() {
   };
 
   if (items === null) {
-    return error ? <ErrorState message={error} /> : <Loading label="Loading spending guardrails…" />;
+    return error ? <ErrorState message={error} /> : <Loading label="Loading budgets…" />;
   }
 
   const totalBudget = items.reduce((acc, x) => acc + (Number(x.amount) || 0), 0);
@@ -98,8 +98,8 @@ export default function BudgetsPage() {
   return (
     <>
       <PageHeader
-        title="Category Budgets"
-        description={`Active spending limits and guardrails for ${currentMonthLabel}.`}
+        title="Budgets"
+        description="Set and track monthly spending limits by category."
       >
         <button
           className="button button-primary"
@@ -107,7 +107,7 @@ export default function BudgetsPage() {
           type="button"
         >
           <Plus size={16} />
-          <span>New Budget Limit</span>
+          <span>New budget</span>
         </button>
       </PageHeader>
 
@@ -116,21 +116,21 @@ export default function BudgetsPage() {
         <div className="budget-banner-left">
           <div className="month-chip">
             <Calendar size={15} />
-            <span>Active Accounting Cycle: <b>{currentMonthLabel}</b></span>
+            <span>Month: <b>{currentMonthLabel}</b></span>
           </div>
           <div className="budget-aggregate-stats">
             <div className="stat-unit">
-              <span className="unit-label">Total Allocated</span>
+              <span className="unit-label">Total budget</span>
               <strong className="unit-value"><Money value={totalBudget} /></strong>
             </div>
             <div className="stat-divider" />
             <div className="stat-unit">
-              <span className="unit-label">Current Disbursed</span>
+              <span className="unit-label">Total spent</span>
               <strong className="unit-value expense"><Money value={totalSpent} /></strong>
             </div>
             <div className="stat-divider" />
             <div className="stat-unit">
-              <span className="unit-label">Net Unallocated</span>
+              <span className="unit-label">Remaining budget</span>
               <strong className={`unit-value ${totalRemaining >= 0 ? "income" : "expense"}`}>
                 <Money value={totalRemaining} />
               </strong>
@@ -141,7 +141,7 @@ export default function BudgetsPage() {
         <div className="budget-banner-right">
           <div className="budget-overall-badge">
             <span className="overall-pct">{overallPercentage}%</span>
-            <span className="overall-label">Cap Utilized</span>
+            <span className="overall-label">Budget used</span>
           </div>
         </div>
       </div>
@@ -149,7 +149,7 @@ export default function BudgetsPage() {
       {error && <div className="form-error" style={{ marginBottom: "20px" }}>{error}</div>}
 
       {!items.length ? (
-        <EmptyState message="No budget limits defined yet. Set spending limits by category to avoid overspending." />
+        <EmptyState message="No budgets for this month. Add a budget to track spending in a category." />
       ) : (
         <div className="budget-cards-grid">
           {items.map((x) => {
@@ -212,16 +212,15 @@ export default function BudgetsPage() {
 
                 <div className="budget-card-footer">
                   <div className="budget-spent-group">
-                    <span className="footer-label">Expended</span>
+                    <span className="footer-label">Spent</span>
                     <strong className="footer-val"><Money value={spent} /></strong>
                   </div>
 
                   <div className="budget-remaining-group">
                     <span className="footer-label">
-                      {remaining < 0 ? "Deficit" : "Remaining Buffer"}
+                      {remaining < 0 ? "Over budget" : "Remaining"}
                     </span>
                     <strong className={`footer-val ${remaining < 0 ? "expense" : "income"}`}>
-                      {remaining < 0 ? "−" : ""}
                       <Money value={Math.abs(remaining)} />
                     </strong>
                   </div>
@@ -233,7 +232,7 @@ export default function BudgetsPage() {
       )}
 
       {show && (
-        <Modal title="Set Category Budget Limit" onClose={() => setShow(false)}>
+        <Modal title="New budget" onClose={() => setShow(false)}>
           <form onSubmit={add} className="budget-form">
             <div className="form-grid">
               <label className="wide">
@@ -248,7 +247,7 @@ export default function BudgetsPage() {
               </label>
 
               <label className="wide">
-                <span className="form-label-text">Monthly Spending Limit</span>
+                <span className="form-label-text">Monthly limit</span>
                 <input
                   name="amount"
                   type="number"

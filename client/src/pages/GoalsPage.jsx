@@ -115,7 +115,7 @@ export default function GoalsPage() {
   };
 
   if (loading) {
-    return <Loading label="Calculating savings milestones & velocity…" />;
+    return <Loading label="Loading savings goals…" />;
   }
 
   if (error && !items.length) {
@@ -130,8 +130,8 @@ export default function GoalsPage() {
   return (
     <>
       <PageHeader
-        title="Savings Goals & Reserves"
-        description="Targeted capital accumulation milestones with automated monthly pace calculation."
+        title="Savings Goals"
+        description="Track contributions and the amount needed to reach each goal."
       >
         <button
           type="button"
@@ -139,38 +139,35 @@ export default function GoalsPage() {
           onClick={() => setShow(true)}
         >
           <Plus size={16} />
-          <span>New Savings Goal</span>
+          <span>New goal</span>
         </button>
       </PageHeader>
 
-      {/* Aggregate Milestones Summary Banner */}
+      {/* Savings summary */}
       <div className="card goals-summary-banner">
         <div className="goals-banner-col">
-          <span className="goals-banner-label">Active Portfolios</span>
-          <div className="goals-banner-val">{items.length} <span className="sub-unit">Goals</span></div>
-          <span className="goals-banner-sub">Monitored wealth milestones</span>
+          <span className="goals-banner-label">Goals</span>
+          <div className="goals-banner-val">{items.length}</div>
         </div>
 
         <div className="goals-banner-divider" />
 
         <div className="goals-banner-col">
-          <span className="goals-banner-label">Total Capital Target</span>
+          <span className="goals-banner-label">Total target</span>
           <div className="goals-banner-val"><Money value={totalTarget} /></div>
-          <span className="goals-banner-sub">Target reserve threshold</span>
         </div>
 
         <div className="goals-banner-divider" />
 
         <div className="goals-banner-col">
-          <span className="goals-banner-label">Current Accumulated</span>
+          <span className="goals-banner-label">Total saved</span>
           <div className="goals-banner-val income">+<Money value={totalSaved} /></div>
-          <span className="goals-banner-sub">Liquid funds earmarked</span>
         </div>
 
         <div className="goals-banner-divider" />
 
         <div className="goals-banner-col">
-          <span className="goals-banner-label">Portfolio Completion</span>
+          <span className="goals-banner-label">Overall progress</span>
           <div className="goals-banner-val brand">{overallPace}%</div>
           <span className="goals-banner-sub">
             <Money value={totalRemaining} /> remaining
@@ -181,7 +178,7 @@ export default function GoalsPage() {
       {error && <div className="form-error" style={{ marginBottom: "20px" }}>{error}</div>}
 
       {!items.length ? (
-        <EmptyState message="No savings goals established yet. Create your first milestone to track progress toward major financial goals." />
+        <EmptyState message="No savings goals yet. Create a goal to track your progress." />
       ) : (
         <div className="goal-grid-container">
           {items.map((goal) => {
@@ -229,7 +226,7 @@ export default function GoalsPage() {
                 {/* Progress Visual Bar */}
                 <div className="goal-progress-section">
                   <div className="goal-progress-header">
-                    <span className="goal-progress-label">Milestone Progress</span>
+                    <span className="goal-progress-label">Progress</span>
                     <span className={`goal-progress-badge ${isCompleted ? "completed" : ""}`}>
                       {progress}%
                     </span>
@@ -250,14 +247,14 @@ export default function GoalsPage() {
                 {/* Financial Values Grid */}
                 <div className="goal-metrics-box">
                   <div className="goal-metric-item">
-                    <span className="metric-tag">Accumulated</span>
+                    <span className="metric-tag">Saved</span>
                     <strong className="metric-val income">
                       <Money value={Number(goal.currentAmount) || 0} />
                     </strong>
                   </div>
                   <div className="goal-metric-divider" />
                   <div className="goal-metric-item">
-                    <span className="metric-tag">Target Cap</span>
+                    <span className="metric-tag">Target</span>
                     <strong className="metric-val">
                       <Money value={Number(goal.targetAmount) || 0} />
                     </strong>
@@ -269,7 +266,7 @@ export default function GoalsPage() {
                   <div className="goal-pace-note">
                     {isCompleted ? (
                       <span className="accomplished-badge">
-                        🎉 Milestone Reached! Capital Secured.
+                        Target reached
                       </span>
                     ) : (
                       <>
@@ -277,7 +274,7 @@ export default function GoalsPage() {
                           <Money value={Number(goal.remaining) || 0} /> needed
                         </span>
                         <span className="pace-rate">
-                          • <Money value={Number(goal.requiredMonthlySaving) || 0} />/mo pace
+                          Plan to save <Money value={Number(goal.requiredMonthlySaving) || 0} /> per month
                         </span>
                       </>
                     )}
@@ -292,7 +289,7 @@ export default function GoalsPage() {
                     }}
                   >
                     <Plus size={15} />
-                    <span>Deposit Savings</span>
+                    <span>Add contribution</span>
                   </button>
                 </div>
               </article>
@@ -303,21 +300,21 @@ export default function GoalsPage() {
 
       {/* New Goal Modal */}
       {show && (
-        <Modal title="Establish Savings Milestone" onClose={() => setShow(false)}>
+        <Modal title="New savings goal" onClose={() => setShow(false)}>
           <form onSubmit={save} className="goal-form">
             <div className="form-grid">
               <label className="wide">
-                <span className="form-label-text">Milestone Name</span>
+                <span className="form-label-text">Goal name</span>
                 <input
                   name="name"
                   required
-                  placeholder="e.g. Emergency Liquidity Reserve, Home Downpayment"
+                  placeholder="e.g. Emergency fund"
                   autoFocus
                 />
               </label>
 
               <label>
-                <span className="form-label-text">Target Capital Amount</span>
+                <span className="form-label-text">Target amount</span>
                 <input
                   name="targetAmount"
                   type="number"
@@ -329,12 +326,12 @@ export default function GoalsPage() {
               </label>
 
               <label>
-                <span className="form-label-text">Target Milestone Date</span>
+                <span className="form-label-text">Target date</span>
                 <input name="targetDate" type="date" required />
               </label>
 
               <label className="wide">
-                <span className="form-label-text">Initial Inflow / Seed Amount</span>
+                <span className="form-label-text">Amount already saved (optional)</span>
                 <input
                   name="currentAmount"
                   type="number"
@@ -345,10 +342,10 @@ export default function GoalsPage() {
               </label>
 
               <label className="wide">
-                <span className="form-label-text">Goal Memo / Purpose (Optional)</span>
+                <span className="form-label-text">Notes (optional)</span>
                 <input
                   name="description"
-                  placeholder="Define investment purpose, account allocation, or timeline"
+                  placeholder="What are you saving for?"
                 />
               </label>
             </div>
@@ -369,30 +366,30 @@ export default function GoalsPage() {
         </Modal>
       )}
 
-      {/* Deposit Savings Modal */}
+      {/* Contribution form */}
       {depositGoal && (
         <Modal
-          title={`Deposit Funds to "${depositGoal.name}"`}
+          title={`Add contribution to "${depositGoal.name}"`}
           onClose={() => setDepositGoal(null)}
         >
           <form onSubmit={submitDeposit} className="deposit-form">
             <div className="deposit-summary-card">
               <div className="deposit-row">
-                <span>Current Accumulated:</span>
+                <span>Total saved:</span>
                 <strong><Money value={Number(depositGoal.currentAmount) || 0} /></strong>
               </div>
               <div className="deposit-row">
-                <span>Target Cap:</span>
+                <span>Target:</span>
                 <strong><Money value={Number(depositGoal.targetAmount) || 0} /></strong>
               </div>
               <div className="deposit-row">
-                <span>Remaining to Goal:</span>
+                <span>Remaining:</span>
                 <strong className="brand"><Money value={Number(depositGoal.remaining) || 0} /></strong>
               </div>
             </div>
 
             <label style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "6px" }}>
-              <span className="form-label-text">Deposit Amount</span>
+              <span className="form-label-text">Contribution amount</span>
               <input
                 type="number"
                 min="0.01"
@@ -419,7 +416,7 @@ export default function GoalsPage() {
                 className="button button-primary"
                 disabled={depositBusy || !depositAmount || Number(depositAmount) <= 0}
               >
-                {depositBusy ? "Crediting Reserve…" : "Confirm Deposit"}
+                {depositBusy ? "Saving…" : "Save contribution"}
               </button>
             </div>
           </form>

@@ -11,13 +11,13 @@ export default function SettingsPage() {
 
   const [name, setName] = useState(user?.name || "");
   const [currency, setCurrency] = useState(user?.currency || "INR");
-  const [message, setMessage] = useState("");
+  const [feedback, setFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const save = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setMessage("");
+    setFeedback(null);
 
     try {
       const r = await api.put("/profile", {
@@ -27,10 +27,9 @@ export default function SettingsPage() {
       });
 
       setUser(r.data.user);
-      setMessage("Profile and preferences saved successfully.");
-      setTimeout(() => setMessage(""), 4000);
+      setFeedback({ message: "Changes saved." });
     } catch (err) {
-      setMessage(err.message || "Failed to update profile.");
+      setFeedback({ message: err.message || "Failed to update profile.", error: true });
     } finally {
       setSaving(false);
     }
@@ -39,15 +38,16 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader
-        title="Settings & Preferences"
-        description="Configure your personal identity, display currency, and workspace appearance."
+        title="Settings"
+        description="Manage your profile, display currency, and theme."
       />
 
       <form className="card settings-container-card" onSubmit={save}>
-        {message && (
-          <div className="settings-alert-banner success">
+        {feedback?.error && <div className="form-error" role="alert">{feedback.message}</div>}
+        {feedback && !feedback.error && (
+          <div className="settings-alert-banner success" role="status">
             <CheckCircle2 size={16} />
-            <span>{message}</span>
+            <span>{feedback.message}</span>
           </div>
         )}
 
@@ -56,8 +56,7 @@ export default function SettingsPage() {
           <div className="settings-section-head">
             <User size={18} className="settings-icon" />
             <div>
-              <h3>Account Identity</h3>
-              <p className="settings-sub">Manage your profile credentials and login identifier</p>
+              <h3>Profile</h3>
             </div>
           </div>
 
@@ -68,12 +67,11 @@ export default function SettingsPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                placeholder="Your full legal name"
               />
             </label>
 
             <label>
-              <span className="form-label-text">Authenticated Email Address</span>
+              <span className="form-label-text">Email address</span>
               <input
                 value={user?.email || ""}
                 disabled
@@ -88,16 +86,16 @@ export default function SettingsPage() {
           <div className="settings-section-head">
             <Shield size={18} className="settings-icon" />
             <div>
-              <h3>Financial Reporting Currency</h3>
+              <h3>Display currency</h3>
               <p className="settings-sub">
-                All ledger balances, charts, and budget limits will compute using this base currency
+                Changes how recorded amounts are displayed. No currency conversion is applied.
               </p>
             </div>
           </div>
 
           <div className="settings-fields-group">
             <label>
-              <span className="form-label-text">Base Denomination</span>
+              <span className="form-label-text">Currency</span>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
@@ -115,10 +113,7 @@ export default function SettingsPage() {
           <div className="settings-section-head">
             <Sun size={18} className="settings-icon" />
             <div>
-              <h3>Workspace Appearance</h3>
-              <p className="settings-sub">
-                Switch between institutional daylight contrast and low-strain dark mode
-              </p>
+              <h3>Appearance</h3>
             </div>
           </div>
 
@@ -132,11 +127,8 @@ export default function SettingsPage() {
             >
               <div className="theme-card-top">
                 <Sun size={18} />
-                <span className="theme-card-title">Daylight Mode</span>
+                <span className="theme-card-title">Light mode</span>
               </div>
-              <span className="theme-card-desc">
-                High-contrast crisp white canvas with emerald accents
-              </span>
             </button>
 
             <button
@@ -148,11 +140,8 @@ export default function SettingsPage() {
             >
               <div className="theme-card-top">
                 <Moon size={18} />
-                <span className="theme-card-title">Dark Mode</span>
+                <span className="theme-card-title">Dark mode</span>
               </div>
-              <span className="theme-card-desc">
-                Low-strain dark graphite with luminous data points
-              </span>
             </button>
           </div>
         </div>
@@ -162,19 +151,16 @@ export default function SettingsPage() {
           <div className="settings-section-head">
             <Lock size={18} className="settings-icon" />
             <div>
-              <h3>Session & Data Protection</h3>
-              <p className="settings-sub">
-                Your workspace is secured with JWT tokens and salted password hashing
-              </p>
+              <h3>Session</h3>
             </div>
           </div>
 
           <div className="security-notice-box">
             <Shield size={20} className="security-shield-icon" />
             <div className="security-text-group">
-              <strong>Enterprise Cryptographic Session Active</strong>
+              <strong>Signed in</strong>
               <p>
-                Connected session for <b>{user?.email}</b>. All payload transmissions over TLS 1.3.
+                <b>{user?.email}</b>
               </p>
             </div>
           </div>
@@ -188,7 +174,7 @@ export default function SettingsPage() {
             onClick={logout}
           >
             <LogOut size={16} />
-            <span>Sign Out Session</span>
+            <span>Sign out</span>
           </button>
 
           <button
@@ -197,7 +183,7 @@ export default function SettingsPage() {
             disabled={saving}
           >
             <Save size={16} />
-            <span>{saving ? "Saving Changes…" : "Save Preferences"}</span>
+            <span>{saving ? "Saving Changes…" : "Save changes"}</span>
           </button>
         </div>
       </form>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { Bot, MessageCircle, Send, X } from "lucide-react";
 import api from "../services/api";
 
 const suggestions = [
-  "How much should I save each month?",
-  "Am I on track with my savings goals?",
-  "Help me plan for a big purchase",
+  "How much did I spend this month?",
+  "How much is left in my budgets?",
+  "How are my savings goals progressing?",
+  "Were any expenses unusual?",
 ];
 
 export default function FinanceChatbot() {
@@ -13,11 +14,10 @@ export default function FinanceChatbot() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [goalsLoaded, setGoalsLoaded] = useState(false);
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
   const requestInFlightRef = useRef(false);
-  const goalsRef = useRef([]);
+  const previousQuestion = useRef("");
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -35,30 +35,7 @@ export default function FinanceChatbot() {
       top: messagesNode.scrollHeight,
       behavior: reduceMotion ? "auto" : "smooth",
     });
-  }, [messages, loading]);
-
-  useEffect(() => {
-    if (!open || goalsLoaded) return undefined;
-
-    let cancelled = false;
-
-    api
-      .get("/goals")
-      .then((response) => {
-        if (cancelled) return;
-        goalsRef.current = response.data?.items || [];
-      })
-      .catch(() => {
-        goalsRef.current = [];
-      })
-      .finally(() => {
-        if (!cancelled) setGoalsLoaded(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, goalsLoaded]);
+  }, [open, messages, loading]);
 
   const askAssistant = async (text) => {
     const sourceText = typeof text === "string" ? text : question;
@@ -72,28 +49,23 @@ export default function FinanceChatbot() {
     setLoading(true);
 
     try {
-      const response = await api.post("/assistant", {
+      const { data } = await api.post("/assistant", {
         question: questionText,
-        goals: goalsRef.current,
+        previousQuestion: previousQuestion.current,
       });
-      const answer =
-        response.data?.answer ||
-          response.data?.message ||
-          response.data?.data?.answer;
-
-      if (!answer) throw new Error("The finance assistant returned no answer.");
+      if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Missing reply");
+      previousQuestion.current = questionText;
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: String(answer) },
+        { role: "assistant", content: data.answer },
       ]);
     } catch (err) {
       setMessages((current) => [
         ...current,
         {
           role: "assistant",
-          content:
-            err?.response?.data?.message ||
-            "Sorry, I could not connect to the finance assistant.",
+          content: err.status === 401 ? "Sign in again to use the finance assistant."
+            : err.response?.data?.message || "The finance assistant is temporarily unavailable. Try again.",
           error: true,
         },
       ]);
@@ -106,18 +78,13 @@ export default function FinanceChatbot() {
   return (
     <div className="finance-chatbot">
       {open && (
-        <section className="chatbot-window" aria-label="Smart Finance Assistant">
+        <section className="chatbot-window" aria-label="Finance assistant">
           <header className="chatbot-header">
             <div className="chatbot-title">
               <div className="chatbot-avatar">
                 <Bot size={18} />
               </div>
-              <div>
-                <h3>Smart Finance Assistant</h3>
-                <span>
-                  <i /> Ready to assist
-                </span>
-              </div>
+              <h3>Finance assistant</h3>
             </div>
             <button
               type="button"
@@ -133,18 +100,12 @@ export default function FinanceChatbot() {
           <div
             className="chatbot-messages"
             ref={messagesRef}
-            aria-busy={loading}
+            role="log"
+            aria-label="Conversation"
           >
             {messages.length === 0 && (
               <div className="chatbot-welcome">
-                <div className="welcome-icon">
-                  <Sparkles size={20} />
-                </div>
-                <h4>Personalized Financial Guidance</h4>
-                <p>
-                  Ask about budget planning, savings trajectories, or goal
-                  allocation. Responses are grounded in your data.
-                </p>
+                <p>Ask about your spending, budgets, savings, or transactions.</p>
                 <div className="quick-questions">
                   {suggestions.map((suggestion) => (
                     <button
@@ -187,11 +148,7 @@ export default function FinanceChatbot() {
                 <div className="message-avatar">
                   <Bot size={13} />
                 </div>
-                <div className="message-bubble typing">
-                  <span />
-                  <span />
-                  <span />
-                </div>
+                <div className="message-bubble" role="status">Checking your question…</div>
               </div>
             )}
           </div>
@@ -207,8 +164,8 @@ export default function FinanceChatbot() {
               ref={inputRef}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask a question about your finances…"
-              disabled={loading}
+              placeholder="Ask about your finances…"
+              maxLength={500}
               autoComplete="off"
               aria-label="Ask the finance assistant"
             />
@@ -229,7 +186,7 @@ export default function FinanceChatbot() {
         className="chatbot-button"
         onClick={() => setOpen((current) => !current)}
         aria-label={open ? "Close finance assistant" : "Open finance assistant"}
-        title={open ? "Close finance assistant" : "Ask AI Assistant"}
+        title={open ? "Close finance assistant" : "Open finance assistant"}
       >
         {open ? <X size={20} /> : <MessageCircle size={22} />}
       </button>

@@ -112,7 +112,7 @@ if (item) {
             onClick={() => set("type", "Expense")}
           >
             <ArrowUpRight size={16} />
-            <span>Expense (Outflow)</span>
+            <span>Expense</span>
           </button>
           <button
             type="button"
@@ -120,7 +120,7 @@ if (item) {
             onClick={() => set("type", "Income")}
           >
             <ArrowDownLeft size={16} />
-            <span>Income (Inflow)</span>
+            <span>Income</span>
           </button>
         </div>
 
@@ -181,22 +181,22 @@ if (item) {
           </label>
 
           <label className="wide">
-            <span className="form-label-text">Description / Payee</span>
+            <span className="form-label-text">Description</span>
             <input
               required
               maxLength="140"
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
-              placeholder="e.g. AWS Cloud Services, Grocery Supermarket, Client Invoice"
+              placeholder="e.g. Grocery shopping"
             />
           </label>
 
           <label className="wide">
-            <span className="form-label-text">Audit Notes & Memo (Optional)</span>
+            <span className="form-label-text">Notes (optional)</span>
             <input
               value={form.notes || ""}
               onChange={(e) => set("notes", e.target.value)}
-              placeholder="Add reference numbers, tax code, or reconciliation details"
+              placeholder="Add a note about this transaction"
             />
           </label>
         </div>
@@ -335,8 +335,8 @@ export default function TransactionsPage() {
   return (
     <>
       <PageHeader
-        title="Transaction Ledger"
-        description="Audited double-entry record of all capital inflows, expenditures, and transfers."
+        title="Transactions"
+        description="Record income and expenses, or search for a past transaction."
       >
         <button className="button button-primary" onClick={openAdd} type="button">
           <Plus size={16} />
@@ -348,7 +348,7 @@ export default function TransactionsPage() {
       <div className="ledger-kpi-grid">
         <div className="card ledger-kpi-card">
           <div className="ledger-kpi-header">
-            <span className="ledger-kpi-label">Total Inflow</span>
+            <span className="ledger-kpi-label">Income this month</span>
             <div className="kpi-mini-icon income">
               <ArrowDownLeft size={14} />
             </div>
@@ -356,12 +356,11 @@ export default function TransactionsPage() {
           <div className="ledger-kpi-value income">
             +<Money value={summary.income} />
           </div>
-          <span className="ledger-kpi-sub">Total credited funds</span>
         </div>
 
         <div className="card ledger-kpi-card">
           <div className="ledger-kpi-header">
-            <span className="ledger-kpi-label">Total Outflow</span>
+            <span className="ledger-kpi-label">Expenses this month</span>
             <div className="kpi-mini-icon expense">
               <ArrowUpRight size={14} />
             </div>
@@ -369,12 +368,11 @@ export default function TransactionsPage() {
           <div className="ledger-kpi-value expense">
             −<Money value={summary.expenses} />
           </div>
-          <span className="ledger-kpi-sub">Total debited expenses</span>
         </div>
 
         <div className="card ledger-kpi-card">
           <div className="ledger-kpi-header">
-            <span className="ledger-kpi-label">Net Operating Cashflow</span>
+            <span className="ledger-kpi-label">Net cash flow this month</span>
             <div className="kpi-mini-icon brand">
               <Filter size={14} />
             </div>
@@ -386,22 +384,16 @@ export default function TransactionsPage() {
           >
             <Money value={summary.balance} />
           </div>
-          <span className="ledger-kpi-sub">
-            {summary.balance >= 0 ? "Positive cash surplus" : "Net operating deficit"}
-          </span>
         </div>
 
         <div className="card ledger-kpi-card">
           <div className="ledger-kpi-header">
-            <span className="ledger-kpi-label">Total Records</span>
-            <span className="count-pill">{items.length}</span>
+            <span className="ledger-kpi-label">Matching transactions</span>
           </div>
           <div className="ledger-kpi-value">
-            {items.length} <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "var(--ink-muted)" }}>entries</span>
+            {data?.total ?? items.length}
           </div>
-          <span className="ledger-kpi-sub">
-            {hasActiveFilters ? "Filtered results subset" : "Complete timeline set"}
-          </span>
+          {items.length < data?.total && <span className="ledger-kpi-sub">Showing {items.length}</span>}
         </div>
       </div>
 
@@ -411,7 +403,8 @@ export default function TransactionsPage() {
           <Search size={16} className="search-icon" />
           <input
             className="search-input"
-            placeholder="Search description, payee, category, or note…"
+            aria-label="Search transactions"
+            placeholder="Search descriptions or categories…"
             value={filters.search}
             onChange={(e) =>
               setFilters((current) => ({
@@ -434,6 +427,7 @@ export default function TransactionsPage() {
 
         <div className="filter-selects-group">
           <select
+            aria-label="Transaction type"
             value={filters.type}
             onChange={(e) =>
               setFilters((current) => ({
@@ -442,12 +436,13 @@ export default function TransactionsPage() {
               }))
             }
           >
-            <option value="">All Flow Types</option>
-            <option value="Income">Income (Inflow)</option>
-            <option value="Expense">Expense (Outflow)</option>
+            <option value="">All types</option>
+            <option value="Income">Income</option>
+            <option value="Expense">Expense</option>
           </select>
 
           <select
+            aria-label="Transaction category"
             value={filters.category}
             onChange={(e) =>
               setFilters((current) => ({
@@ -456,7 +451,7 @@ export default function TransactionsPage() {
               }))
             }
           >
-            <option value="">All Categories</option>
+            <option value="">All categories</option>
             {[...incomeCategories, ...expenseCategories]
               .filter((category, index, array) => array.indexOf(category) === index)
               .map((category) => (
@@ -473,7 +468,7 @@ export default function TransactionsPage() {
               onClick={clearFilters}
             >
               <X size={14} />
-              <span>Reset Filters</span>
+              <span>Clear filters</span>
             </button>
           )}
         </div>
@@ -485,8 +480,8 @@ export default function TransactionsPage() {
         <EmptyState
           message={
             hasActiveFilters
-              ? "No transactions match your current search filters. Try adjusting the query."
-              : "No transactions recorded yet in this workspace. Click 'New Transaction' to begin."
+              ? "No transactions match your filters."
+              : "No transactions yet. Add one to get started."
           }
         />
       ) : (
@@ -495,7 +490,7 @@ export default function TransactionsPage() {
             <thead>
               <tr>
                 <th style={{ width: "110px" }}>Date</th>
-                <th>Description / Payee</th>
+                <th>Description</th>
                 <th style={{ width: "140px" }}>Category</th>
                 <th style={{ width: "120px" }}>Method</th>
                 <th style={{ width: "100px" }}>Type</th>
@@ -515,7 +510,7 @@ export default function TransactionsPage() {
                     <td className="table-desc-cell">
                       <div className="desc-text">{item.description}</div>
                       {item.notes && (
-                        <div className="notes-memo">“{item.notes}”</div>
+                        <div className="notes-memo">{item.notes}</div>
                       )}
                     </td>
                     <td>
@@ -530,7 +525,7 @@ export default function TransactionsPage() {
                     </td>
                     <td>
                       <span className={`flow-badge ${isIncome ? "income" : "expense"}`}>
-                        {isIncome ? "Inflow" : "Outflow"}
+                        {isIncome ? "Income" : "Expense"}
                       </span>
                     </td>
                     <td className="table-amount-cell">

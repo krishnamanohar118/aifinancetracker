@@ -53,24 +53,17 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Audit Logs & System Alerts"
-        description={
-          unreadCount > 0
-            ? `You have ${unreadCount} pending financial alert${unreadCount === 1 ? "" : "s"} requiring review.`
-            : "All ledger alerts and guardrail notifications are acknowledged."
-        }
-      >
+      <PageHeader title="Notifications">
         {unreadCount > 0 && (
           <span className="notifications-unread-pill">
             <Bell size={14} />
-            <span>{unreadCount} Unread Alerts</span>
+            <span>{unreadCount} unread</span>
           </span>
         )}
       </PageHeader>
 
       {!data.items || data.items.length === 0 ? (
-        <EmptyState message="No notifications in your inbox. Important budget alerts, monthly pace notifications, and system events will appear here." />
+        <EmptyState message="No notifications yet. Budget alerts will appear here." />
       ) : (
         <div className="notifications-feed-list">
           {data.items.map((notification) => {
@@ -96,7 +89,7 @@ export default function NotificationsPage() {
                       {notification.title}
                     </h3>
                     {isUnread ? (
-                      <span className="unread-dot-badge">New Alert</span>
+                      <span className="unread-dot-badge">Unread</span>
                     ) : (
                       <span className="acknowledged-tag">
                         <CheckCheck size={13} /> Acknowledged

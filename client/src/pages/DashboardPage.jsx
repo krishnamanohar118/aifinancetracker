@@ -53,65 +53,50 @@ export default function DashboardPage() {
   }
 
   const recent = Array.isArray(data.recent) ? data.recent : [];
-  const savingsPct = Math.max(0, Math.min(100, Number(data.savingsPercentage) || 0));
+  const savingsRate = data.income > 0 ? data.savingsPercentage : null;
+  const savingsPct = Math.max(0, Math.min(100, savingsRate || 0));
 
   const stats = [
     {
-      label: "Available Balance",
+      label: "Net cash flow this month",
       value: data.balance,
       icon: Wallet,
       color: "var(--brand)",
-      subtext: "Current liquid capital",
-      trend: "+4.8%",
-      trendType: "up",
-      trendLabel: "vs last mo",
+      subtext: "Recorded income minus expenses",
     },
     {
-      label: "Total Income",
+      label: "Income this month",
       value: data.income,
       icon: ArrowDownLeft,
       color: "var(--income)",
-      subtext: "Recorded this month",
-      trend: "+12.5%",
-      trendType: "up",
-      trendLabel: "MoM inflow",
     },
     {
-      label: "Total Expenses",
+      label: "Expenses this month",
       value: data.expenses,
       icon: ArrowUpRight,
       color: "var(--expense)",
-      subtext: "Recorded this month",
-      trend: "-2.4%",
-      trendType: "down",
-      trendLabel: "burn rate",
     },
     {
-      label: "Goal Savings",
+      label: "Savings goal contributions",
       value: data.totalSavings,
       icon: PiggyBank,
       color: "#6366f1",
-      subtext: "Active goal reserves",
-      trend: `${savingsPct}%`,
-      trendType: savingsPct >= 20 ? "up" : "neutral",
-      trendLabel: "savings pace",
     },
   ];
 
   return (
     <>
       <PageHeader
-        title="Financial Overview"
-        description="Real-time financial telemetry, liquidity metrics, and portfolio cashflow intelligence."
+        title="Dashboard"
       >
         <Link to="/transactions" className="button button-primary">
           <Plus size={16} />
-          <span>New Transaction</span>
+          <span>View transactions</span>
         </Link>
       </PageHeader>
 
       <section className="dashboard-grid">
-        {stats.map(({ label, value, icon: Icon, color, subtext, trend, trendType, trendLabel }) => (
+        {stats.map(({ label, value, icon: Icon, color, subtext }) => (
           <article className="stat-card" key={label}>
             <div className="stat-card-header">
               <span className="stat-card-label">{label}</span>
@@ -131,19 +116,7 @@ export default function DashboardPage() {
               <Money value={Number(value) || 0} />
             </strong>
 
-            <div className="stat-card-footer">
-              <div className={`stat-trend-badge ${trendType}`}>
-                {trendType === "up" ? (
-                  <TrendingUp size={12} />
-                ) : trendType === "down" ? (
-                  <TrendingUp size={12} style={{ transform: "rotate(90deg)" }} />
-                ) : (
-                  <Sparkles size={12} />
-                )}
-                <span>{trend}</span>
-              </div>
-              <span className="stat-trend-label">{trendLabel}</span>
-            </div>
+            {subtext && <div className="stat-card-footer"><span className="stat-trend-label">{subtext}</span></div>}
           </article>
         ))}
       </section>
@@ -153,12 +126,8 @@ export default function DashboardPage() {
         <article className="card panel">
           <div className="panel-header">
             <div className="panel-title-group">
-              <h2>Financial Intelligence</h2>
-              <p className="panel-subtitle">Algorithmic analysis of your current spending trajectory</p>
+              <h2>Spending and savings</h2>
             </div>
-            <span className="ai-badge">
-              <Sparkles size={13} /> AI Generated
-            </span>
           </div>
 
           <div className="insight-card">
@@ -167,7 +136,9 @@ export default function DashboardPage() {
             </div>
             <div className="insight-body">
               <p>
-                {data.insight || "Add your regular income and daily transactions to unlock predictive insights."}
+                {data.topCategory
+                  ? <>Largest spending category this month: {data.topCategory.category} at <Money value={data.topCategory.amount} />.</>
+                  : "No expenses recorded this month."}
               </p>
             </div>
           </div>
@@ -175,15 +146,15 @@ export default function DashboardPage() {
           <div className="savings-pace-container">
             <div className="savings-pace-header">
               <div>
-                <span className="savings-pace-title">Monthly Savings Velocity</span>
-                <p className="savings-pace-sub">Percentage of current net income retained</p>
+                <span className="savings-pace-title">Savings rate this month</span>
+                <p className="savings-pace-sub">{savingsRate === null ? "No income recorded" : "Share of income left after expenses"}</p>
               </div>
               <span
                 className={`savings-pace-percentage ${
                   savingsPct >= 20 ? "optimal" : savingsPct > 0 ? "moderate" : "zero"
                 }`}
               >
-                {data.savingsPercentage || 0}%
+                {savingsRate === null ? "Unavailable" : `${savingsRate}%`}
               </span>
             </div>
 
@@ -199,19 +170,6 @@ export default function DashboardPage() {
               />
             </div>
 
-            <div className="savings-milestones">
-              <span className="milestone-label">Baseline (0%)</span>
-              <span className="milestone-label target">Target (20%+)</span>
-              <span className="milestone-label">Elite (50%)</span>
-            </div>
-
-            <p className="savings-feedback">
-              {savingsPct >= 20
-                ? "Excellent financial resilience! You are saving over 20% of your net income this month."
-                : savingsPct > 0
-                ? "Healthy discipline. Strive toward the recommended 20%+ threshold to accelerate wealth goals."
-                : "No savings captured yet for this accounting cycle."}
-            </p>
           </div>
 
           {/* Quick Shortcuts */}
@@ -221,14 +179,14 @@ export default function DashboardPage() {
               className="button button-secondary"
             >
               <TrendingUp size={15} />
-              <span>Explore Analytics</span>
+              <span>View analytics</span>
             </Link>
             <Link
               to="/budgets"
               className="button button-secondary"
             >
               <Wallet size={15} />
-              <span>Configure Budgets</span>
+              <span>View budgets</span>
             </Link>
           </div>
         </article>
@@ -237,8 +195,7 @@ export default function DashboardPage() {
         <article className="card panel">
           <div className="panel-header">
             <div className="panel-title-group">
-              <h2>Recent Transactions</h2>
-              <p className="panel-subtitle">Latest cleared entries across all categories</p>
+              <h2>Recent transactions</h2>
             </div>
             <Link
               to="/transactions"
@@ -288,7 +245,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-            <EmptyState message="No recent transactions recorded yet." />
+            <EmptyState message="No transactions recorded yet." />
           )}
         </article>
       </section>

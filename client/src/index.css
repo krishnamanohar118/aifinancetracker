@@ -4589,6 +4589,34 @@ footer {
     justify-content: center;
   }
 
+  .marketing-nav {
+    padding-inline: 16px;
+  }
+
+  .marketing-nav-right {
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .marketing-nav-right .text-link,
+  .marketing-nav-right .nav-cta-btn {
+    padding-inline: 10px;
+  }
+
+  .hero-preview-wrapper {
+    text-align: left;
+  }
+
+  .pillars-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+
+  .assistant-spotlight-card {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 24px;
+  }
+
   .metric-grid {
     grid-template-columns: 1fr;
   }

@@ -143,7 +143,7 @@ function ChartCard({ title, subtitle, icon: Icon, children, empty, action }) {
             <div className="empty-chart-icon-box">
               <PieIcon size={24} />
             </div>
-            <p className="empty-chart-text">No transactional telemetry for this timeframe</p>
+            <p className="empty-chart-text">No transactions in this period.</p>
             <span className="empty-chart-sub">Record income or expenses to visualize this dimension</span>
           </div>
         ) : (
@@ -199,7 +199,7 @@ export default function AnalyticsPage() {
   }, [period]);
 
   if (!data) {
-    return err ? <ErrorState message={err} /> : <Loading label="Compiling analytics telemetry…" />;
+    return err ? <ErrorState message={err} /> : <Loading label="Loading analytics…" />;
   }
 
   const income = Number(data.s.income) || 0;
@@ -212,14 +212,14 @@ export default function AnalyticsPage() {
     { id: "previous", label: "Previous Month" },
     { id: "3m", label: "Last 3 Months" },
     { id: "6m", label: "Last 6 Months" },
-    { id: "year", label: "Fiscal Year" },
+    { id: "year", label: "This year" },
   ];
 
   return (
     <>
       <PageHeader
-        title="Analytics & Telemetry"
-        description="Comprehensive visibility into category allocation, cashflow trajectory, and monthly velocity."
+        title="Analytics"
+        description="Review income, expenses, and spending by category."
       >
         <div className="period-segmented-control">
           {periods.map((p) => (
@@ -239,7 +239,7 @@ export default function AnalyticsPage() {
       <div className="analytics-kpi-grid">
         <div className="card analytics-kpi-card">
           <div className="analytics-kpi-header">
-            <span className="analytics-kpi-label">Total Inflow</span>
+            <span className="analytics-kpi-label">Total income</span>
             <div className="kpi-mini-icon income">
               <ArrowDownLeft size={14} />
             </div>
@@ -247,12 +247,12 @@ export default function AnalyticsPage() {
           <div className="analytics-kpi-value income">
             <Money value={income} />
           </div>
-          <span className="analytics-kpi-sub">Total credited for period</span>
+          <span className="analytics-kpi-sub">Recorded in this period</span>
         </div>
 
         <div className="card analytics-kpi-card">
           <div className="analytics-kpi-header">
-            <span className="analytics-kpi-label">Total Outflow</span>
+            <span className="analytics-kpi-label">Total expenses</span>
             <div className="kpi-mini-icon expense">
               <ArrowUpRight size={14} />
             </div>
@@ -260,12 +260,12 @@ export default function AnalyticsPage() {
           <div className="analytics-kpi-value expense">
             <Money value={expenses} />
           </div>
-          <span className="analytics-kpi-sub">Total expended funds</span>
+          <span className="analytics-kpi-sub">Recorded in this period</span>
         </div>
 
         <div className="card analytics-kpi-card">
           <div className="analytics-kpi-header">
-            <span className="analytics-kpi-label">Net Retained</span>
+            <span className="analytics-kpi-label">Net cash flow</span>
             <div className="kpi-mini-icon brand">
               <TrendingUp size={14} />
             </div>
@@ -278,13 +278,13 @@ export default function AnalyticsPage() {
             <Money value={savings} />
           </div>
           <span className="analytics-kpi-sub">
-            {savings >= 0 ? "Retained surplus balance" : "Deficit draw on capital"}
+            {savings >= 0 ? "Income minus expenses" : "Expenses exceeded income"}
           </span>
         </div>
 
         <div className="card analytics-kpi-card">
           <div className="analytics-kpi-header">
-            <span className="analytics-kpi-label">Savings Velocity</span>
+            <span className="analytics-kpi-label">Savings rate</span>
             <span className="kpi-mini-icon brand">
               <Sparkles size={14} />
             </span>
@@ -294,10 +294,10 @@ export default function AnalyticsPage() {
               savingsRate >= 20 ? "income" : savingsRate > 0 ? "brand" : "zero"
             }`}
           >
-            {savingsRate}%
+            {income > 0 ? `${savingsRate}%` : "Unavailable"}
           </div>
           <span className="analytics-kpi-sub">
-            {savingsRate >= 20 ? "Exceeding institutional target" : "Under 20% benchmark"}
+            {income > 0 ? "Share of income left after expenses" : "No income recorded"}
           </span>
         </div>
       </div>
@@ -306,8 +306,7 @@ export default function AnalyticsPage() {
       <div className="fintech-charts-grid">
         {/* Chart 1: Expense Distribution (Donut) */}
         <ChartCard
-          title="Expense Allocation"
-          subtitle="Proportional capital distribution across expense categories"
+          title="Spending by category"
           icon={PieIcon}
           empty={!data.c || data.c.length === 0}
         >
@@ -348,8 +347,8 @@ export default function AnalyticsPage() {
 
         {/* Chart 2: Income vs Expenses (Monthly Bar) */}
         <ChartCard
-          title="Cashflow Comparison"
-          subtitle="Monthly net inflows versus outflows over trailing 6-month window"
+          title="Monthly income and expenses"
+          subtitle="Last six months"
           icon={TrendingUp}
           empty={!data.m || data.m.length === 0}
         >
@@ -380,13 +379,13 @@ export default function AnalyticsPage() {
               <Bar
                 dataKey="income"
                 fill="#10b981"
-                name="Inflow (Income)"
+                name="Income"
                 radius={[6, 6, 0, 0]}
               />
               <Bar
                 dataKey="expenses"
                 fill="#f43f5e"
-                name="Outflow (Expense)"
+                name="Expenses"
                 radius={[6, 6, 0, 0]}
               />
             </BarChart>
@@ -395,8 +394,7 @@ export default function AnalyticsPage() {
 
         {/* Chart 3: Spending Trend (Smooth curve Line with active dot) */}
         <ChartCard
-          title="Daily Spending Velocity"
-          subtitle="Continuous daily expense timeline across current period with peak detection"
+          title="Daily expenses"
           icon={TrendingUp}
           empty={!data.t || data.t.length === 0}
         >
@@ -446,8 +444,7 @@ export default function AnalyticsPage() {
 
         {/* Chart 4: Category Comparison (Horizontal Bar with rounded ends) */}
         <ChartCard
-          title="Category Expenditure Hierarchy"
-          subtitle="Ranked category weights with subtle rounded caps and precision ticks"
+          title="Category totals"
           icon={Filter}
           empty={!data.c || data.c.length === 0}
         >

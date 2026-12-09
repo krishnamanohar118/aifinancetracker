@@ -1,4 +1,5 @@
 import {
+  Activity,
   BarChart3,
   Bell,
   ChartNoAxesCombined,
@@ -27,6 +28,7 @@ const links = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/transactions", label: "Transactions", icon: ReceiptText },
   { to: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+  { to: "/anomalies", label: "Spending Anomalies", icon: Activity },
   { to: "/budgets", label: "Budgets", icon: CircleDollarSign },
   { to: "/goals", label: "Savings Goals", icon: PiggyBank },
   { to: "/notifications", label: "Notifications", icon: Bell },
@@ -80,9 +82,7 @@ export default function AppLayout() {
           </button>
         </div>
 
-        <div className="sidebar-section-label">Main Navigation</div>
-
-        <nav>
+        <nav aria-label="Main navigation">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -92,9 +92,6 @@ export default function AppLayout() {
             >
               <Icon size={18} />
               <span>{label}</span>
-              {to === "/notifications" && (
-                <span className="sidebar-badge">Live</span>
-              )}
             </NavLink>
           ))}
         </nav>
@@ -106,7 +103,6 @@ export default function AppLayout() {
               <p title={user?.name}>{user?.name || "User"}</p>
               <small title={user?.email}>{user?.email}</small>
             </div>
-            <span className="user-status-dot" title="Active workspace session" />
           </div>
           <button className="logout" onClick={logout} type="button">
             <LogOut size={15} />
@@ -140,8 +136,6 @@ export default function AppLayout() {
             <nav className="breadcrumbs" aria-label="Breadcrumb">
               <span className="breadcrumb-root">FinSight</span>
               <ChevronRight size={14} className="breadcrumb-separator" />
-              <span className="breadcrumb-item">Workspace</span>
-              <ChevronRight size={14} className="breadcrumb-separator" />
               <span className="breadcrumb-current">
                 {currentLink ? currentLink.label : "Overview"}
               </span>
@@ -150,17 +144,10 @@ export default function AppLayout() {
 
           <div className="topbar-right">
             {/* Real-time Date and Time */}
-            <div className="topbar-datetime" title="Current Workspace Time">
+            <div className="topbar-datetime" title="Local time">
               <Clock size={14} />
               <span className="date-str">{formattedDate}</span>
-              <span className="time-dot">•</span>
               <span className="time-str">{formattedTime}</span>
-            </div>
-
-            {/* Live Sync Status */}
-            <div className="system-pill" title="Telemetry & Data Streams Synced">
-              <span className="system-dot" />
-              <span>Live Synced</span>
             </div>
 
             {/* Dark / Light Mode Toggle */}
@@ -190,7 +177,7 @@ export default function AppLayout() {
           <Outlet />
         </div>
 
-        <FinanceChatbot />
+        <FinanceChatbot key={user?.id} />
       </main>
     </div>
   );

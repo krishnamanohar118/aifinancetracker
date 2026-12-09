@@ -2,6 +2,19 @@ import mongoose from "mongoose";
 import Transaction from "../models/Transaction.js";
 const objectId = (id) => new mongoose.Types.ObjectId(id);
 export const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
+export function goalProgress(goal, now = new Date()) {
+  const months = Math.max(
+    1,
+    (goal.targetDate.getFullYear() - now.getFullYear()) * 12 +
+      goal.targetDate.getMonth() - now.getMonth() + 1,
+  );
+  const remaining = money(Math.max(0, goal.targetAmount - goal.currentAmount));
+  return {
+    progress: money((goal.currentAmount / goal.targetAmount) * 100),
+    remaining,
+    requiredMonthlySaving: money(Math.max(0, goal.targetAmount - goal.currentAmount) / months),
+  };
+}
 export function rangeFromQuery(query = {}) {
   const now = new Date();
   let start = query.start

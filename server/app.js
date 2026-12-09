@@ -13,6 +13,7 @@ import notificationsRoutes from "./routes/notificationsRoutes.js";
 import reportsRoutes from "./routes/reportsRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import anomaliesRoutes from "./routes/anomaliesRoutes.js";
 
 import {
   errorHandler,
@@ -66,6 +67,7 @@ app.use("/api/notifications", notificationsRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/anomalies", anomaliesRoutes);
 
 // =========================
 // ERROR HANDLING

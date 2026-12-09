@@ -6,6 +6,11 @@ dotenv.config({
   path: new URL("../.env", import.meta.url),
 });
 
+if (process.argv.includes("--local-ml")) {
+  const { startLocalMlService } = await import("./config/localMlService.js");
+  await startLocalMlService();
+}
+
 // Check Gemini API key without exposing the key itself
 console.log("Gemini API key loaded:", Boolean(process.env.GEMINI_API_KEY));
 
